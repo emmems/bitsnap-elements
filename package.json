@@ -101,7 +101,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@bitsnap/core": "file:../bitsnap-core",
+    "@bitsnap/core": "^0.1.0",
     "lit": "^3.2.0"
   },
   "devDependencies": {
