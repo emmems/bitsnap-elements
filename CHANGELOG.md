@@ -1,5 +1,11 @@
 # @bitsnap/elements
 
+## 0.2.1
+
+### Patch Changes
+
+- Version-only release, made to publish the package from GitHub Actions through npm trusted publishing (OIDC) with npm provenance. No runtime behavior, API or bundle contents change apart from the version number.
+
 ## 0.2.0
 
 ### Minor Changes
