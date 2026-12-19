@@ -65,7 +65,38 @@ All custom events bubble and cross Shadow DOM boundaries (`bubbles: true, compos
 - `bitsnap:cart-change`
 - `bitsnap:checkout-start` (`cancelable: true`)
 - `bitsnap:checkout-complete`
+- `bitsnap:payments-soon` (`cancelable: true`)
 - `bitsnap:error`
+
+### Shop without payments yet (`bitsnap:payments-soon`)
+
+When the shop has not connected any payment method yet, a live checkout from
+`<bitsnap-buy-button mode="checkout">` or `<bitsnap-cart>` fails with
+`no-payment-gateway`, and newer Bitsnap backends name the shop's
+"payments soon" page (where the buyer can leave an e-mail). The element then
+dispatches `bitsnap:payments-soon` with `{ source, url }`
+(`BitsnapPaymentsSoonDetail`) and opens that page in the same tab. Call
+`preventDefault()` to stay on the page and handle it yourself.
+
+- The cart keeps its products, no order is remembered, and neither
+  `bitsnap:checkout-complete` nor `bitsnap:error` is dispatched, also when
+  you cancel the event. If you cancel it, showing something to the buyer is
+  up to you.
+- The address is followed only when it is this shop's
+  `/payment/unavailable/<project-id>?reason=soon` page (optionally with
+  `&product=<the product bought>`) on the configured `host`'s origin or on
+  `https://bitsnap.pl`. With an empty `host` (requests go to the page's own
+  origin), the page's own origin is the configured one. Any other address is
+  ignored, and the failure is reported as `bitsnap:error`, as before.
+- If the buyer closes the cart drawer (also when they open it again) or the
+  element is removed from the page while the request is pending, the late
+  answer is dropped: no page opens, no event is dispatched, and the cart keeps
+  its products.
+- Other errors, and older backends without the address, work as before.
+
+`trustedComingSoonUrl(url, { host, projectId, productId? })` is exported for
+custom checkouts: it returns the address when it passes the same check, and
+`undefined` otherwise.
 
 ## License
 

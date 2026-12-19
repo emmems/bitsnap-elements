@@ -36,7 +36,10 @@ export {
   type BitsnapCheckoutCompleteDetail,
   type BitsnapCheckoutStartDetail,
   type BitsnapErrorDetail,
+  type BitsnapPaymentsSoonDetail,
 } from "./events";
+
+export { trustedComingSoonUrl } from "./coming-soon";
 
 export { baseStyles } from "./styles";
 

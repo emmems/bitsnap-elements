@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { formatCurrency } from "@bitsnap/core/cart";
+import { openComingSoonPage } from "../coming-soon";
 import { BitsnapStoreController, cartItemCount } from "../context";
 import { dispatchBitsnapEvent } from "../events";
 import { cartIcon, closeIcon, minusIcon, plusIcon, trashIcon } from "../icons";
@@ -208,6 +209,12 @@ export class BitsnapCartElement extends LitElement {
   private _preview: PreOrderDetailsResponse | null = null;
   private _unregisterCart: (() => void) | null = null;
   private _previewAbort: AbortController | null = null;
+  /**
+   * Bumped whenever the drawer closes or the element leaves the page. A
+   * pending checkout compares it before taking the buyer to the "payments
+   * soon" page, so a late `/buy` answer does nothing once the buyer moved on.
+   */
+  private _lifecycle = 0;
 
   private readonly ctrl = new BitsnapStoreController(this, {
     onChange: (state) => {
@@ -229,6 +236,7 @@ export class BitsnapCartElement extends LitElement {
   }
 
   override disconnectedCallback(): void {
+    this._lifecycle++;
     this._unregisterCart?.();
     this._unregisterCart = null;
     this._previewAbort?.abort();
@@ -255,6 +263,7 @@ export class BitsnapCartElement extends LitElement {
 
   close(): void {
     if (this.open) {
+      this._lifecycle++;
       this.open = false;
     }
   }
@@ -271,6 +280,8 @@ export class BitsnapCartElement extends LitElement {
     super.updated(changed);
     this.syncThemeAttr();
     if (changed.has("open")) {
+      // Also covers `open` set directly or through the attribute.
+      if (!this.open) this._lifecycle++;
       const dialog = this.dialogEl;
       if (dialog) {
         if (this.open) {
@@ -384,6 +395,7 @@ export class BitsnapCartElement extends LitElement {
 
     this._error = "";
     this._loadingCheckout = true;
+    const lifecycle = this._lifecycle;
     try {
       const result = await createCheckoutSession(this.ctrl.config, {
         items,
@@ -404,6 +416,12 @@ export class BitsnapCartElement extends LitElement {
         });
         if (result.url && typeof window !== "undefined") {
           window.location.href = result.url;
+        }
+      } else if (result.comingSoonUrl != null) {
+        // The buyer closed the drawer or the cart left the page while `/buy`
+        // was pending: drop the late answer (no page, no event, cart kept).
+        if (this.isConnected && this.open && lifecycle === this._lifecycle) {
+          openComingSoonPage(this, "bitsnap-cart", result);
         }
       } else {
         this._error = String(result.error ?? "Checkout failed");

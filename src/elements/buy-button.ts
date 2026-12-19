@@ -1,4 +1,5 @@
 import { css, html, LitElement } from "lit";
+import { openComingSoonPage } from "../coming-soon";
 import { BitsnapStoreController } from "../context";
 import { dispatchBitsnapEvent } from "../events";
 import { createCheckoutSession } from "../rpc";
@@ -34,11 +35,22 @@ export class BitsnapBuyButtonElement extends LitElement {
   disabled = false;
 
   private _busy = false;
+  /**
+   * Bumped when the element leaves the page. A pending checkout compares it
+   * before taking the buyer to the "payments soon" page, so a late `/buy`
+   * answer for a removed button does nothing.
+   */
+  private _lifecycle = 0;
   private readonly ctrl = new BitsnapStoreController(this);
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.setAttribute("data-theme", this.ctrl.config.theme);
+  }
+
+  override disconnectedCallback(): void {
+    this._lifecycle++;
+    super.disconnectedCallback();
   }
 
   private async handleClick(): Promise<void> {
@@ -56,6 +68,7 @@ export class BitsnapBuyButtonElement extends LitElement {
       if (!proceed) return;
 
       this._busy = true;
+      const lifecycle = this._lifecycle;
       try {
         const res = await createCheckoutSession(this.ctrl.config, {
           items: [{ id: targetId, quantity: qty }],
@@ -70,6 +83,11 @@ export class BitsnapBuyButtonElement extends LitElement {
           });
           if (res.url && typeof window !== "undefined") {
             window.location.href = res.url;
+          }
+        } else if (res.comingSoonUrl != null) {
+          // Removed (or moved) while `/buy` was pending: drop the late answer.
+          if (this.isConnected && lifecycle === this._lifecycle) {
+            openComingSoonPage(this, "bitsnap-buy-button", res);
           }
         } else {
           dispatchBitsnapEvent(this, "bitsnap:error", {

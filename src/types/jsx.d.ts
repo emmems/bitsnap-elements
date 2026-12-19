@@ -3,6 +3,7 @@ import type {
   BitsnapCheckoutCompleteDetail,
   BitsnapCheckoutStartDetail,
   BitsnapErrorDetail,
+  BitsnapPaymentsSoonDetail,
   ShopTheme,
 } from "../index.js";
 
@@ -18,6 +19,7 @@ export interface BitsnapBaseProps {
   "onbitsnap:checkout-start"?: (event: CustomEvent<BitsnapCheckoutStartDetail>) => void;
   "onbitsnap:checkout-complete"?: (event: CustomEvent<BitsnapCheckoutCompleteDetail>) => void;
   "onbitsnap:error"?: (event: CustomEvent<BitsnapErrorDetail>) => void;
+  "onbitsnap:payments-soon"?: (event: CustomEvent<BitsnapPaymentsSoonDetail>) => void;
 }
 
 export interface BitsnapProviderProps extends BitsnapBaseProps {

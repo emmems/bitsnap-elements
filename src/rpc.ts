@@ -8,6 +8,7 @@ import {
 } from "@bitsnap/core/cart";
 import { prefixStorageKey } from "@bitsnap/core";
 import type { LinkRequest } from "@bitsnap/core/models";
+import { comingSoonUrlOfBody } from "./coming-soon";
 import type { ResolvedShopConfig } from "./config";
 import { ELEMENTS_CLIENT_TAG } from "./version";
 
@@ -35,6 +36,13 @@ export interface AuthorizeOneClickResponse {
   applePayTrackingUrl?: string;
 }
 
+/**
+ * A failed `/buy`. `comingSoonUrl` is set only for `no-payment-gateway` of a
+ * shop that takes no payments yet, and only when it is this shop's
+ * "payments soon" page on a Bitsnap origin (see `trustedComingSoonUrl`).
+ */
+export type CheckoutSessionError = Err & { comingSoonUrl?: string };
+
 export type CheckoutSessionResponse =
   | {
       url: string;
@@ -42,7 +50,7 @@ export type CheckoutSessionResponse =
       orderId?: string;
       projectId?: string;
     }
-  | Err;
+  | CheckoutSessionError;
 
 function getFetch(config: ResolvedShopConfig) {
   return config.fetch ?? ((input: string | URL | Request, init?: RequestInit) => globalThis.fetch(input, init));
@@ -245,7 +253,14 @@ export async function createCheckoutSession(
 
   if (response.status !== 200) {
     const body = await response.text().catch(() => "");
-    return buyErrorFromResponse(response.status, body);
+    const err: CheckoutSessionError = buyErrorFromResponse(response.status, body);
+    const comingSoonUrl = comingSoonUrlOfBody(body, {
+      host: config.host,
+      projectId: config.projectId,
+      productId: request.items[0]?.id,
+    });
+    if (comingSoonUrl != null) err.comingSoonUrl = comingSoonUrl;
+    return err;
   }
 
   const data = (await response.json()) as {

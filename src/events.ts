@@ -26,12 +26,24 @@ export interface BitsnapErrorDetail {
   cause?: unknown;
 }
 
+/**
+ * The shop takes no payments yet and the buyer is about to go to its
+ * "payments soon" page (`url`, already checked to be that shop's page on a
+ * Bitsnap origin). Cancelable: `preventDefault()` keeps the buyer on the page.
+ * No `bitsnap:error` or `bitsnap:checkout-complete` follows, and the cart stays.
+ */
+export interface BitsnapPaymentsSoonDetail {
+  source: "bitsnap-buy-button" | "bitsnap-cart";
+  url: string;
+}
+
 export function dispatchBitsnapEvent<T>(
   target: EventTarget,
   type:
     | "bitsnap:cart-change"
     | "bitsnap:checkout-start"
     | "bitsnap:checkout-complete"
+    | "bitsnap:payments-soon"
     | "bitsnap:error",
   detail: T,
   options?: { cancelable?: boolean },
